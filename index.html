@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Janata Bank PLC - HR Resignation Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --primary:#1a3c6e;--primary-light:#2557a7;--accent:#e8a020;
+    --bg:#f0f4f8;--card:#fff;--border:#d1dbe8;--text:#1e2d3d;
+    --muted:#6b7a8d;--danger:#d63031;--success:#00b894;--warning:#fdcb6e;
+    --radius:10px;--shadow:0 2px 12px rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+  /* HEADER */
+  header{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%);color:#fff;padding:18px 30px;display:flex;align-items:center;gap:16px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+  header img{width:52px;height:52px;border-radius:50%;background:#fff;padding:4px}
+  header .hdr-text h1{font-size:1.25rem;font-weight:700;letter-spacing:.3px}
+  header .hdr-text p{font-size:.78rem;opacity:.85;margin-top:2px}
+  header .hdr-badge{margin-left:auto;background:var(--accent);color:#fff;padding:4px 12px;border-radius:20px;font-size:.72rem;font-weight:600;letter-spacing:.4px}
+
+  /* LAYOUT */
+  .container{max-width:1280px;margin:0 auto;padding:24px 20px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}}
+  @media(max-width:500px){.grid4{grid-template-columns:1fr}}
+
+  /* CARDS */
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;border:1px solid var(--border)}
+  .card-title{font-size:.95rem;font-weight:700;color:var(--primary);margin-bottom:16px;display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--border);padding-bottom:10px}
+  .card-title .icon{font-size:1.1rem}
+
+  /* STAT CARDS */
+  .stat-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;border-left:4px solid var(--primary-light);display:flex;flex-direction:column;gap:4px}
+  .stat-card.accent{border-left-color:var(--accent)}
+  .stat-card.danger{border-left-color:var(--danger)}
+  .stat-card.success{border-left-color:var(--success)}
+  .stat-label{font-size:.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  .stat-value{font-size:1.6rem;font-weight:800;color:var(--primary)}
+  .stat-sub{font-size:.75rem;color:var(--muted)}
+
+  /* FORM */
+  .form-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+  label{font-size:.78rem;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
+  select,input[type=number]{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:7px;font-size:.88rem;color:var(--text);background:#fff;transition:border .2s}
+  select:focus,input:focus{outline:none;border-color:var(--primary-light)}
+  .btn{padding:10px 20px;border:none;border-radius:7px;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+  .btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-light)}
+  .btn-success{background:var(--success);color:#fff}.btn-success:hover{filter:brightness(1.1)}
+  .btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{filter:brightness(1.1)}
+  .btn-accent{background:var(--accent);color:#fff}.btn-accent:hover{filter:brightness(1.05)}
+  .btn-outline{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}.btn-outline:hover{background:var(--primary);color:#fff}
+  .btn-sm{padding:5px 11px;font-size:.75rem}
+  .btn-group{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+
+  /* ALERT */
+  .alert{padding:10px 14px;border-radius:7px;font-size:.82rem;margin-bottom:12px;display:none;font-weight:500}
+  .alert.show{display:block}
+  .alert-warning{background:#fff3cd;color:#856404;border:1px solid #ffc107}
+  .alert-success{background:#d4edda;color:#155724;border:1px solid #28a745}
+  .alert-danger{background:#f8d7da;color:#721c24;border:1px solid #f5c6cb}
+
+  /* TABLE */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  thead tr{background:var(--primary);color:#fff}
+  thead th{padding:11px 12px;text-align:center;font-weight:600;white-space:nowrap}
+  tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+  tbody tr:hover{background:#f5f8ff}
+  tbody tr.editing{background:#fff8e1}
+  td{padding:9px 12px;text-align:center}
+  td.month-cell{font-weight:600;color:var(--primary);text-align:left}
+  td.total-cell{font-weight:700;color:var(--primary-light)}
+  .badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:.7rem;font-weight:600}
+  .badge-up{background:#ffeaa7;color:#d35400}
+  .badge-down{background:#d5f5e3;color:#1e8449}
+  .badge-new{background:#e8f4f8;color:#2980b9}
+
+  /* TREND */
+  .trend-up{color:var(--danger);font-weight:600}
+  .trend-down{color:var(--success);font-weight:600}
+
+  /* FILTER BAR */
+  .filter-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+  .filter-bar select{width:auto;padding:7px 12px}
+  .filter-label{font-size:.8rem;font-weight:600;color:var(--muted)}
+
+  /* CHARTS */
+  .chart-container{position:relative;height:300px}
+
+  /* INSIGHT */
+  .insight-box{background:linear-gradient(135deg,#eef2ff,#f0f9ff);border:1px solid #c3d4f0;border-radius:var(--radius);padding:18px;line-height:1.75;font-size:.88rem;color:var(--text)}
+  .insight-box .insight-title{font-weight:700;color:var(--primary);font-size:.9rem;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .insight-item{margin:6px 0;padding-left:18px;position:relative}
+  .insight-item::before{content:"▶";position:absolute;left:0;color:var(--accent);font-size:.65rem;top:3px}
+
+  /* FOOTER */
+  footer{text-align:center;padding:18px;font-size:.75rem;color:var(--muted);border-top:1px solid var(--border);margin-top:10px}
+
+  /* EMPTY STATE */
+  .empty-state{text-align:center;padding:30px;color:var(--muted);font-size:.88rem}
+  .empty-state .empty-icon{font-size:2.5rem;margin-bottom:8px}
+
+  /* SECTION SPACING */
+  section{margin-bottom:22px}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="width:52px;height:52px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0">🏦</div>
+  <div class="hdr-text">
+    <h1>Janata Bank PLC</h1>
+    <p>HR Resignation Analytics Dashboard — Officer Level</p>
+  </div>
+  <div class="hdr-badge">HR Analytics</div>
+</header>
+
+<div class="container">
+
+  <!-- ALERTS -->
+  <div class="alert alert-warning" id="alertBox"></div>
+
+  <!-- INPUT SECTION -->
+  <section>
+    <div class="card">
+      <div class="card-title"><span class="icon">📥</span> Data Entry — Monthly Resignations</div>
+      <div class="form-row">
+        <div>
+          <label>Month</label>
+          <select id="selMonth">
+            <option value="">-- Select Month --</option>
+            <option>January</option><option>February</option><option>March</option>
+            <option>April</option><option>May</option><option>June</option>
+            <option>July</option><option>August</option><option>September</option>
+            <option>October</option><option>November</option><option>December</option>
+          </select>
+        </div>
+        <div><label>Officer</label><input type="number" id="inOfficer" min="0" placeholder="0"/></div>
+        <div><label>Officer-Teller</label><input type="number" id="inTeller" min="0" placeholder="0"/></div>
+        <div><label>Officer-IT</label><input type="number" id="inIT" min="0" placeholder="0"/></div>
+        <div><label>Officer-RC</label><input type="number" id="inRC" min="0" placeholder="0"/></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnAdd" onclick="addOrUpdate()">➕ Add Data</button>
+        <button class="btn btn-danger" onclick="resetAll()">🗑️ Reset All</button>
+        <button class="btn btn-success" onclick="exportCSV()">📤 Export CSV</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAT CARDS -->
+  <section>
+    <div class="grid4" id="statCards">
+      <div class="stat-card"><div class="stat-label">Total Resignations</div><div class="stat-value" id="sTotalAll">0</div><div class="stat-sub">All categories</div></div>
+      <div class="stat-card accent"><div class="stat-label">Highest Month</div><div class="stat-value" id="sHighMonth">—</div><div class="stat-sub" id="sHighVal"></div></div>
+      <div class="stat-card danger"><div class="stat-label">Lowest Month</div><div class="stat-value" id="sLowMonth">—</div><div class="stat-sub" id="sLowVal"></div></div>
+      <div class="stat-card success"><div class="stat-label">Most Affected Category</div><div class="stat-value" id="sMostCat" style="font-size:1rem;padding-top:6px">—</div><div class="stat-sub" id="sMostCatVal"></div></div>
+    </div>
+  </section>
+
+  <!-- DATA TABLE -->
+  <section>
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span> Monthly Resignation Data</div>
+      <div class="filter-bar">
+        <span class="filter-label">Filter by Quarter:</span>
+        <select id="selQuarter" onchange="renderTable()">
+          <option value="all">All Months</option>
+          <option value="Q1">Q1 (Jan–Mar)</option>
+          <option value="Q2">Q2 (Apr–Jun)</option>
+          <option value="Q3">Q3 (Jul–Sep)</option>
+          <option value="Q4">Q4 (Oct–Dec)</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th style="text-align:left">Month</th>
+              <th>Officer</th>
+              <th>Officer-Teller</th>
+              <th>Officer-IT</th>
+              <th>Officer-RC</th>
+              <th>Total</th>
+              <th>MoM Trend</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">📭</div>
+          <div>No data yet. Add monthly resignation data above.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALYTICS -->
+  <section>
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> Category-wise Annual Analytics</div>
+      <div class="grid4" id="catStats">
+        <div class="stat-card"><div class="stat-label">Officer</div><div class="stat-value" id="cOfficer">0</div></div>
+        <div class="stat-card"><div class="stat-label">Officer-Teller</div><div class="stat-value" id="cTeller">0</div></div>
+        <div class="stat-card"><div class="stat-label">Officer-IT</div><div class="stat-value" id="cIT">0</div></div>
+        <div class="stat-card"><div class="stat-label">Officer-RC</div><div class="stat-value" id="cRC">0</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHARTS -->
+  <section>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title"><span class="icon">🥧</span> Category Distribution (Pie Chart)
+          <button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="downloadChart('pieChart','pie_chart')">⬇ Download</button>
+        </div>
+        <div class="chart-container"><canvas id="pieChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">📈</span> Monthly Resignations (Bar Chart)
+          <button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="downloadChart('barChart','bar_chart')">⬇ Download</button>
+        </div>
+        <div class="chart-container"><canvas id="barChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSIGHT -->
+  <section>
+    <div class="card">
+      <div class="card-title"><span class="icon">🧠</span> AI-style HR Insight Generator</div>
+      <div class="insight-box" id="insightBox">
+        <div class="insight-title">💡 Insights will appear here once data is entered.</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>Janata Bank PLC — HR Analytics Dashboard &nbsp;|&nbsp; Internal Use Only &nbsp;|&nbsp; © 2025</footer>
+
+<script>
+/* ============================
+   CONSTANTS & STATE
+==============================*/
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CATS = ['officer','teller','it','rc'];
+const CAT_LABELS = ['Officer','Officer-Teller','Officer-IT','Officer-RC'];
+const QUARTER_MAP = {Q1:['January','February','March'],Q2:['April','May','June'],Q3:['July','August','September'],Q4:['October','November','December']};
+const COLORS = ['#2557a7','#e8a020','#00b894','#d63031'];
+
+let data = [];        // array of {month, officer, teller, it, rc}
+let editingMonth = null;
+let pieChartInst = null, barChartInst = null;
+
+/* ============================
+   LOCALSTORAGE
+==============================*/
+function save(){localStorage.setItem('jb_hr_data',JSON.stringify(data))}
+function load(){const d=localStorage.getItem('jb_hr_data');if(d)data=JSON.parse(d)}
+
+/* ============================
+   UTILITY
+==============================*/
+function total(row){return +row.officer + +row.teller + +row.it + +row.rc}
+function showAlert(msg,type='warning'){
+  const a=document.getElementById('alertBox');
+  a.className=`alert alert-${type} show`;a.textContent=msg;
+  setTimeout(()=>a.classList.remove('show'),3500);
+}
+function monthIndex(m){return MONTHS.indexOf(m)}
+function sortedData(){return [...data].sort((a,b)=>monthIndex(a.month)-monthIndex(b.month))}
+function filteredData(){
+  const q=document.getElementById('selQuarter').value;
+  const sd=sortedData();
+  if(q==='all')return sd;
+  return sd.filter(r=>QUARTER_MAP[q].includes(r.month));
+}
+
+/* ============================
+   ADD / UPDATE
+==============================*/
+function addOrUpdate(){
+  const m=document.getElementById('selMonth').value;
+  const o=document.getElementById('inOfficer').value;
+  const t=document.getElementById('inTeller').value;
+  const i=document.getElementById('inIT').value;
+  const r=document.getElementById('inRC').value;
+
+  // Validation
+  if(!m){showAlert('⚠️ Please select a month.','warning');return}
+  if(o===''||t===''||i===''||r===''){showAlert('⚠️ All fields are required.','warning');return}
+  if([o,t,i,r].some(v=>+v<0)){showAlert('⚠️ Values cannot be negative.','warning');return}
+
+  const row={month:m,officer:+o,teller:+t,it:+i,rc:+r};
+
+  if(editingMonth){
+    // Update existing
+    const idx=data.findIndex(d=>d.month===editingMonth);
+    data[idx]=row;editingMonth=null;
+    document.getElementById('btnAdd').textContent='➕ Add Data';
+    showAlert(`✅ ${m} updated successfully.`,'success');
+  } else {
+    // Prevent duplicate
+    if(data.find(d=>d.month===m)){showAlert(`⚠️ Data for ${m} already exists. Use Edit to modify.`,'warning');return}
+    data.push(row);
+    showAlert(`✅ ${m} data added successfully.`,'success');
+  }
+
+  save(); clearForm(); render();
+}
+
+/* ============================
+   EDIT / DELETE
+==============================*/
+function editRow(month){
+  const row=data.find(d=>d.month===month);if(!row)return;
+  document.getElementById('selMonth').value=month;
+  document.getElementById('inOfficer').value=row.officer;
+  document.getElementById('inTeller').value=row.teller;
+  document.getElementById('inIT').value=row.it;
+  document.getElementById('inRC').value=row.rc;
+  editingMonth=month;
+  document.getElementById('btnAdd').textContent='💾 Update Data';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function deleteRow(month){
+  if(!confirm(`Delete data for ${month}?`))return;
+  data=data.filter(d=>d.month!==month);
+  if(editingMonth===month){editingMonth=null;clearForm();document.getElementById('btnAdd').textContent='➕ Add Data'}
+  save();render();showAlert(`🗑️ ${month} data deleted.`,'warning');
+}
+
+function resetAll(){
+  if(!confirm('⚠️ This will permanently delete ALL data. Are you sure?'))return;
+  data=[];editingMonth=null;clearForm();
+  document.getElementById('btnAdd').textContent='➕ Add Data';
+  save();render();showAlert('All data has been reset.','warning');
+}
+
+function clearForm(){
+  document.getElementById('selMonth').value='';
+  ['inOfficer','inTeller','inIT','inRC'].forEach(id=>document.getElementById(id).value='');
+}
+
+/* ============================
+   RENDER TABLE
+==============================*/
+function renderTable(){
+  const fd=filteredData();
+  const tbody=document.getElementById('tableBody');
+  const empty=document.getElementById('emptyState');
+  const table=document.getElementById('dataTable');
+
+  if(fd.length===0){tbody.innerHTML='';empty.style.display='block';table.style.display='none';return}
+  empty.style.display='none';table.style.display='table';
+
+  // Build sorted list for MoM calculation
+  const allSorted=sortedData();
+
+  tbody.innerHTML=fd.map(row=>{
+    const t=total(row);
+    const idx=allSorted.findIndex(r=>r.month===row.month);
+    let trendHtml='<span class="badge badge-new">First</span>';
+    if(idx>0){
+      const prev=total(allSorted[idx-1]);
+      if(prev>0){
+        const pct=((t-prev)/prev*100).toFixed(1);
+        trendHtml=pct>0?`<span class="trend-up">▲ ${pct}%</span>`:`<span class="trend-down">▼ ${Math.abs(pct)}%</span>`;
+      }
+    }
+    const editing=editingMonth===row.month?' class="editing"':'';
+    return `<tr${editing}>
+      <td class="month-cell">${row.month}</td>
+      <td>${row.officer}</td><td>${row.teller}</td><td>${row.it}</td><td>${row.rc}</td>
+      <td class="total-cell">${t}</td>
+      <td>${trendHtml}</td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="editRow('${row.month}')">✏️ Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteRow('${row.month}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ============================
+   RENDER STATS
+==============================*/
+function renderStats(){
+  const sd=sortedData();
+  const totals=sd.map(r=>({month:r.month,total:total(r)}));
+  const grandTotal=totals.reduce((s,r)=>s+r.total,0);
+  document.getElementById('sTotalAll').textContent=grandTotal;
+
+  if(totals.length>0){
+    const hi=totals.reduce((a,b)=>a.total>=b.total?a:b);
+    const lo=totals.reduce((a,b)=>a.total<=b.total?a:b);
+    document.getElementById('sHighMonth').textContent=hi.month.slice(0,3);
+    document.getElementById('sHighVal').textContent=`${hi.total} resignations`;
+    document.getElementById('sLowMonth').textContent=lo.month.slice(0,3);
+    document.getElementById('sLowVal').textContent=`${lo.total} resignations`;
+  } else {
+    ['sHighMonth','sLowMonth'].forEach(id=>document.getElementById(id).textContent='—');
+    ['sHighVal','sLowVal'].forEach(id=>document.getElementById(id).textContent='');
+  }
+
+  const catTotals={officer:0,teller:0,it:0,rc:0};
+  sd.forEach(r=>{catTotals.officer+=r.officer;catTotals.teller+=r.teller;catTotals.it+=r.it;catTotals.rc+=r.rc});
+  document.getElementById('cOfficer').textContent=catTotals.officer;
+  document.getElementById('cTeller').textContent=catTotals.teller;
+  document.getElementById('cIT').textContent=catTotals.it;
+  document.getElementById('cRC').textContent=catTotals.rc;
+
+  const maxCat=Object.entries(catTotals).reduce((a,b)=>a[1]>=b[1]?a:b);
+  const catNameMap={officer:'Officer',teller:'Officer-Teller',it:'Officer-IT',rc:'Officer-RC'};
+  document.getElementById('sMostCat').textContent=catNameMap[maxCat[0]];
+  document.getElementById('sMostCatVal').textContent=`${maxCat[1]} resignations`;
+}
+
+/* ============================
+   RENDER CHARTS
+==============================*/
+function renderCharts(){
+  const sd=sortedData();
+
+  // Category totals for pie
+  const catTotals=[
+    sd.reduce((s,r)=>s+r.officer,0),
+    sd.reduce((s,r)=>s+r.teller,0),
+    sd.reduce((s,r)=>s+r.it,0),
+    sd.reduce((s,r)=>s+r.rc,0)
+  ];
+  const pieCfg={type:'pie',data:{labels:CAT_LABELS,datasets:[{data:catTotals,backgroundColor:COLORS,borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed} (${catTotals.reduce((a,b)=>a+b,0)>0?(ctx.parsed/catTotals.reduce((a,b)=>a+b,0)*100).toFixed(1):0}%)`}}}}};
+
+  if(pieChartInst)pieChartInst.destroy();
+  pieChartInst=new Chart(document.getElementById('pieChart'),pieCfg);
+
+  // Monthly totals for bar
+  const barCfg={type:'bar',data:{labels:sd.map(r=>r.month.slice(0,3)),datasets:[
+    {label:'Officer',data:sd.map(r=>r.officer),backgroundColor:COLORS[0]},
+    {label:'Officer-Teller',data:sd.map(r=>r.teller),backgroundColor:COLORS[1]},
+    {label:'Officer-IT',data:sd.map(r=>r.it),backgroundColor:COLORS[2]},
+    {label:'Officer-RC',data:sd.map(r=>r.rc),backgroundColor:COLORS[3]}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}};
+
+  if(barChartInst)barChartInst.destroy();
+  barChartInst=new Chart(document.getElementById('barChart'),barCfg);
+}
+
+/* ============================
+   INSIGHT GENERATOR
+==============================*/
+function renderInsight(){
+  const sd=sortedData();
+  const box=document.getElementById('insightBox');
+  if(sd.length===0){
+    box.innerHTML='<div class="insight-title">💡 Insights will appear here once data is entered.</div>';return;
+  }
+
+  const catTotals={officer:sd.reduce((s,r)=>s+r.officer,0),teller:sd.reduce((s,r)=>s+r.teller,0),it:sd.reduce((s,r)=>s+r.it,0),rc:sd.reduce((s,r)=>s+r.rc,0)};
+  const grand=Object.values(catTotals).reduce((a,b)=>a+b,0);
+  const catNameMap={officer:'Officer',teller:'Officer-Teller',it:'Officer-IT',rc:'Officer-RC'};
+  const maxCat=Object.entries(catTotals).reduce((a,b)=>a[1]>=b[1]?a:b);
+  const maxPct=grand>0?(maxCat[1]/grand*100).toFixed(1):0;
+
+  // Trend
+  let trendInsight='';
+  if(sd.length>=2){
+    const first=total(sd[0]),last=total(sd[sd.length-1]);
+    const trend=((last-first)/Math.max(first,1)*100).toFixed(1);
+    trendInsight=trend>0?`📈 Resignations show an <strong>increasing trend</strong> of <strong>${trend}%</strong> from ${sd[0].month} to ${sd[sd.length-1].month}, signaling a potential retention crisis.`
+      :`📉 Resignations show a <strong>declining trend</strong> of <strong>${Math.abs(trend)}%</strong> from ${sd[0].month} to ${sd[sd.length-1].month}, suggesting improving employee satisfaction.`;
+  }
+
+  // Spike detection
+  let spikeInsight='';
+  const totalsArr=sd.map(r=>total(r));
+  const avg=totalsArr.reduce((a,b)=>a+b,0)/totalsArr.length;
+  const spikes=sd.filter(r=>total(r)>avg*1.5);
+  if(spikes.length>0)spikeInsight=`⚠️ Unusual resignation spikes detected in <strong>${spikes.map(r=>r.month).join(', ')}</strong> — these months exceeded 150% of the monthly average. Immediate HR investigation is recommended.`;
+
+  // High month
+  const hiRow=sd.reduce((a,b)=>total(a)>=total(b)?a:b);
+  const loRow=sd.reduce((a,b)=>total(a)<=total(b)?a:b);
+
+  const items=[
+    `🏷️ The most affected category is <strong>${catNameMap[maxCat[0]]}</strong>, contributing <strong>${maxCat[1]} resignations (${maxPct}%)</strong> of total turnover.`,
+    trendInsight,
+    spikeInsight,
+    `📅 Peak resignation month: <strong>${hiRow.month}</strong> with <strong>${total(hiRow)}</strong> resignations. Lowest: <strong>${loRow.month}</strong> with <strong>${total(loRow)}</strong>.`,
+    `💼 <strong>Recommended HR Actions:</strong> (1) Conduct exit interviews in high-turnover categories. (2) Review workload and compensation for <strong>${catNameMap[maxCat[0]]}</strong>. (3) Implement retention bonuses or career development programmes. (4) Investigate workplace culture issues if spikes persist.`
+  ].filter(Boolean);
+
+  box.innerHTML=`<div class="insight-title">💡 HR Insights — ${sd.length} month(s) of data analyzed</div>`
+    +items.map(i=>`<div class="insight-item">${i}</div>`).join('');
+}
+
+/* ============================
+   EXPORT CSV
+==============================*/
+function exportCSV(){
+  const sd=sortedData();
+  if(sd.length===0){showAlert('No data to export.','warning');return}
+  const header=['Month','Officer','Officer-Teller','Officer-IT','Officer-RC','Total'];
+  const rows=sd.map(r=>[r.month,r.officer,r.teller,r.it,r.rc,total(r)].join(','));
+  const csv=[header.join(','),...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='JB_HR_Resignations.csv';a.click();
+  URL.revokeObjectURL(url);
+  showAlert('✅ CSV exported successfully.','success');
+}
+
+/* ============================
+   DOWNLOAD CHART
+==============================*/
+function downloadChart(canvasId,filename){
+  const c=document.getElementById(canvasId);
+  const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=`${filename}.png`;a.click();
+}
+
+/* ============================
+   MASTER RENDER
+==============================*/
+function render(){
+  renderTable();
+  renderStats();
+  renderCharts();
+  renderInsight();
+}
+
+/* ============================
+   INIT
+==============================*/
+load();render();
+</script>
+</body>
+</html>
